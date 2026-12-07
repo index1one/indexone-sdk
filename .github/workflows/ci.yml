@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * *" # the spec changes without a push here, so check for drift daily too
+  workflow_dispatch:
+
+jobs:
+  spec-drift:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python -m pip install --upgrade pip && pip install --group generate build
+      - name: Regenerate from the live spec
+        run: |
+          curl -fsSL https://indexone.io/openapi.json -o ../openapi.json
+          openapi-python-client generate --path ../openapi.json --config openapi-python-client.yaml \
+            --meta none --output-path src/indexone/generated --overwrite --fail-on-warning
+      - name: Fail if the spec or the generated code changed
+        run: |
+          git add --all ..
+          git diff --cached --stat --exit-code || {
+            echo "::error::https://indexone.io/openapi.json no longer matches the committed client. Regenerate (python/README.md, Regenerating), review and commit."
+            exit 1
+          }
+      - run: python -m build
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install --upgrade pip && pip install . --group test
+      - run: pytest

@@ -1,0 +1,2 @@
+# LF in the repository on every platform, so CI's regenerate-and-diff check compares like with like.
+* text=auto eol=lf

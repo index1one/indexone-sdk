@@ -1,0 +1,5 @@
+# Config for `openapi-python-client generate` (command in README.md, "Regenerating").
+# The defaults' ruff hooks, without the cache they would leave inside the generated package.
+post_hooks:
+  - ruff check . --fix-only --extend-select=I --no-cache
+  - ruff format . --no-cache
