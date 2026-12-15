@@ -201,7 +201,7 @@
           },
           "code": {
             "type": "string",
-            "description": "Stable machine string to branch on: the status's own code (`invalid_request`, `unauthenticated`, `billing_required`, `forbidden`, `not_found`, `conflict`, `validation_failed`, `rate_limited`, `internal_error`, `upstream_error`, `timeout`) or a more specific one (`invalid_api_key`, `payment_failed`, a Cognito exception name on the auth routes)."
+            "description": "Stable machine string to branch on: the status's own code (`invalid_request`, `unauthenticated`, `billing_required`, `forbidden`, `not_found`, `conflict`, `validation_failed`, `rate_limited`, `internal_error`, `upstream_error`, `timeout`) or a more specific one (`invalid_api_key`, `payment_failed`, `payment_required`, a Cognito exception name on the auth routes)."
           },
           "issues": {
             "type": "array",
@@ -1937,7 +1937,7 @@
                   },
                   "websocket_id": {
                     "type": "string",
-                    "description": "WebSocket connection id to stream node results to. Also accepted as `connection_id`."
+                    "description": "WebSocket connection id to stream node results to."
                   },
                   "team_id": {
                     "type": "string"
@@ -3323,7 +3323,7 @@
       "post": {
         "operationId": "simulateWorkflow",
         "summary": "Backtest a workflow definition",
-        "description": "Launches a historical simulation of an index definition and returns a pollable backtest id immediately — the same launch-now/fetch-later shape as the MCP `run_backtest` tool. The run replays the DAG over every scheduled date from `start_time` to now; its value series, holdings and statistics are persisted to a backtest blob. Nothing live is created and no schedule is registered.\n\nThe body is `{\"index_parameters\": {...}}` — the same object `POST /workflows` would take.\n\nFetch the result from `GET /backtests/{backtest_id}`, which waits server-side for the in-flight window so polling straight after this call is fine. Optionally pass `websocket_id` (or `connection_id`) to *also* stream progress frames over the WebSocket API as the run computes.\n\nBecause the id comes back at once, the 29-second API Gateway integration timeout can never sever the launch. This route runs a backtest only — `stage` is forced to `backtest`; creating a live index is `POST /workflows`. Requires a team API key.",
+        "description": "Launches a historical simulation of an index definition and returns a pollable backtest id immediately — the same launch-now/fetch-later shape as the MCP `run_backtest` tool. The run replays the DAG over every scheduled date from `start_time` to now; its value series, holdings and statistics are persisted to a backtest blob. Nothing live is created and no schedule is registered.\n\nThe body is `{\"index_parameters\": {...}}` — the same object `POST /workflows` would take.\n\nFetch the result from `GET /backtests/{backtest_id}`, which waits server-side for the in-flight window so polling straight after this call is fine. Optionally pass `websocket_id` to *also* stream progress frames over the WebSocket API as the run computes.\n\nBecause the id comes back at once, the 29-second API Gateway integration timeout can never sever the launch. This route runs a backtest only — `stage` is forced to `backtest`; creating a live index is `POST /workflows`. Requires a team API key.",
         "tags": [
           "Execution Engine"
         ],
@@ -3352,7 +3352,7 @@
                   },
                   "websocket_id": {
                     "type": "string",
-                    "description": "Also stream progress frames to this WebSocket connection. Also accepted as `connection_id`."
+                    "description": "Also stream progress frames to this WebSocket connection."
                   }
                 },
                 "required": [
@@ -3840,6 +3840,196 @@
           },
           "429": {
             "description": "API key usage-plan rate limit exceeded."
+          }
+        }
+      }
+    },
+    "/teams/{id}/billing": {
+      "post": {
+        "operationId": "teamBilling",
+        "summary": "Subscribe, change or cancel a team's plan",
+        "description": "One endpoint for the team's plan; `action` says what to do.\n\n| `action` | Takes | Effect |\n|---|---|---|\n| `subscribe` | `plan`, `shared_payment_token` | An agent buys a monthly plan with a payment its owner approved. Without a token, the `402` says what to pay. See [Pay from an agent](/docs/agents/payments). |\n| `checkout` | `plan`, `interval` | Returns the `url` of a Stripe Checkout page where a person pays by card. |\n| `change_plan` | `plan`, `interval` | Moves a card-paid subscription to another plan. An upgrade is invoiced now. |\n| `cancel` | | The plan runs to the end of the period already paid for, then stops. |\n| `resume` | | Withdraws a pending cancellation. |\n| `portal` | | Returns the `url` of the Stripe page for cards and invoices. |\n\nA repeated `subscribe` with the same token and plan never charges twice. The caller must be an admin of the team.",
+        "tags": [
+          "Teams"
+        ],
+        "x-indexone-status": "stable",
+        "security": [
+          {
+            "ApiKeyAuth": [],
+            "CognitoAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Team id.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "33a36e74-b36a-4a50-9a99-edeff5144a43"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "subscribe",
+                      "checkout",
+                      "change_plan",
+                      "cancel",
+                      "resume",
+                      "portal"
+                    ]
+                  },
+                  "plan": {
+                    "type": "string",
+                    "enum": [
+                      "research",
+                      "professional"
+                    ],
+                    "description": "For `subscribe`, `checkout` and `change_plan`."
+                  },
+                  "interval": {
+                    "type": "string",
+                    "enum": [
+                      "month",
+                      "year"
+                    ],
+                    "default": "month",
+                    "description": "For `checkout` and `change_plan`. `subscribe` is monthly."
+                  },
+                  "shared_payment_token": {
+                    "type": "string",
+                    "description": "For `subscribe`: a Shared Payment Token (`spt_...`) granted to Index One for at least the plan's price. Approved monthly, it renews; approved one time, it buys one month."
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "example": {
+                "action": "subscribe",
+                "plan": "research",
+                "shared_payment_token": "spt_1UkFmUQe7nh8Qf1Mkdcsi0PF"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The plan the team now has (the `billing_view` of `GET /teams/{id}`), or `url` for `checkout` and `portal`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "example": {
+                  "plan": "research",
+                  "status": "active",
+                  "interval": "month",
+                  "current_period_end": "2027-01-08 09:30:00",
+                  "cancel_at_period_end": false,
+                  "features": [
+                    "api",
+                    "live",
+                    "studio"
+                  ],
+                  "limits": {
+                    "seats": 3
+                  },
+                  "source": "stripe"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid (`invalid_api_key`) or the id token is missing, invalid or expired (`unauthenticated`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Missing or invalid API key. Get one over the API: https://indexone.io/docs/start/authentication",
+                  "code": "invalid_api_key"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`payment_required`: `subscribe` had no token, or one that does not cover the plan. `payment` is what to ask the owner's wallet for. `payment_failed`: the card was declined, and no plan was started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Send a shared_payment_token that its owner approved for this payment.",
+                  "code": "payment_required",
+                  "payment": {
+                    "credential_type": "shared_payment_token",
+                    "network_id": "profile_...",
+                    "amount": 9000,
+                    "currency": "usd",
+                    "recurring": {
+                      "interval": "month",
+                      "interval_count": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You are not an admin of this team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not authorized to perform this operation",
+                  "code": "forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The team's subscription does not allow it: `already_subscribed` (paid by card, use `change_plan`), `not_subscribed` or `not_cancelling`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "There is no subscription.",
+                  "code": "not_subscribed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Unknown plan 'starter'.",
+                  "code": "validation_failed"
+                }
+              }
+            }
           }
         }
       }

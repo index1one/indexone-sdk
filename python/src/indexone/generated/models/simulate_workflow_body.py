@@ -25,8 +25,7 @@ class SimulateWorkflowBody:
             fetched record can be sent back as it is.
         start_time (str | Unset): Overrides `index_parameters.start_time`.
         end_time (str | Unset): Overrides `index_parameters.end_time`.
-        websocket_id (str | Unset): Also stream progress frames to this WebSocket connection. Also accepted as
-            `connection_id`.
+        websocket_id (str | Unset): Also stream progress frames to this WebSocket connection.
     """
 
     index_parameters: Workflow

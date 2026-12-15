@@ -100,8 +100,8 @@ def sync_detailed(
     The body is `{"index_parameters": {...}}` — the same object `POST /workflows` would take.
 
     Fetch the result from `GET /backtests/{backtest_id}`, which waits server-side for the in-flight
-    window so polling straight after this call is fine. Optionally pass `websocket_id` (or
-    `connection_id`) to *also* stream progress frames over the WebSocket API as the run computes.
+    window so polling straight after this call is fine. Optionally pass `websocket_id` to *also* stream
+    progress frames over the WebSocket API as the run computes.
 
     Because the id comes back at once, the 29-second API Gateway integration timeout can never sever the
     launch. This route runs a backtest only — `stage` is forced to `backtest`; creating a live index is
@@ -144,8 +144,8 @@ def sync(
     The body is `{"index_parameters": {...}}` — the same object `POST /workflows` would take.
 
     Fetch the result from `GET /backtests/{backtest_id}`, which waits server-side for the in-flight
-    window so polling straight after this call is fine. Optionally pass `websocket_id` (or
-    `connection_id`) to *also* stream progress frames over the WebSocket API as the run computes.
+    window so polling straight after this call is fine. Optionally pass `websocket_id` to *also* stream
+    progress frames over the WebSocket API as the run computes.
 
     Because the id comes back at once, the 29-second API Gateway integration timeout can never sever the
     launch. This route runs a backtest only — `stage` is forced to `backtest`; creating a live index is
@@ -183,8 +183,8 @@ async def asyncio_detailed(
     The body is `{"index_parameters": {...}}` — the same object `POST /workflows` would take.
 
     Fetch the result from `GET /backtests/{backtest_id}`, which waits server-side for the in-flight
-    window so polling straight after this call is fine. Optionally pass `websocket_id` (or
-    `connection_id`) to *also* stream progress frames over the WebSocket API as the run computes.
+    window so polling straight after this call is fine. Optionally pass `websocket_id` to *also* stream
+    progress frames over the WebSocket API as the run computes.
 
     Because the id comes back at once, the 29-second API Gateway integration timeout can never sever the
     launch. This route runs a backtest only — `stage` is forced to `backtest`; creating a live index is
@@ -225,8 +225,8 @@ async def asyncio(
     The body is `{"index_parameters": {...}}` — the same object `POST /workflows` would take.
 
     Fetch the result from `GET /backtests/{backtest_id}`, which waits server-side for the in-flight
-    window so polling straight after this call is fine. Optionally pass `websocket_id` (or
-    `connection_id`) to *also* stream progress frames over the WebSocket API as the run computes.
+    window so polling straight after this call is fine. Optionally pass `websocket_id` to *also* stream
+    progress frames over the WebSocket API as the run computes.
 
     Because the id comes back at once, the 29-second API Gateway integration timeout can never sever the
     launch. This route runs a backtest only — `stage` is forced to `backtest`; creating a live index is

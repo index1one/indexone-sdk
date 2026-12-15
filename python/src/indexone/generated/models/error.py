@@ -27,8 +27,8 @@ class Error:
             error (str): Human-readable error text.
             code (str): Stable machine string to branch on: the status's own code (`invalid_request`, `unauthenticated`,
                 `billing_required`, `forbidden`, `not_found`, `conflict`, `validation_failed`, `rate_limited`, `internal_error`,
-                `upstream_error`, `timeout`) or a more specific one (`invalid_api_key`, `payment_failed`, a Cognito exception
-                name on the auth routes).
+                `upstream_error`, `timeout`) or a more specific one (`invalid_api_key`, `payment_failed`, `payment_required`, a
+                Cognito exception name on the auth routes).
             issues (list[ErrorIssuesItem] | Unset): Structured validation problems (`severity`, `code`, `message`, `path`,
                 `operation_id`), on a workflow-validation 422.
     """

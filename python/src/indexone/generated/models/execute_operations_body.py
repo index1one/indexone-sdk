@@ -22,7 +22,7 @@ class ExecuteOperationsBody:
     """
     Attributes:
         operations (list[ExecuteOperationsBodyOperationsItem] | Unset): The DAG to run.
-        websocket_id (str | Unset): WebSocket connection id to stream node results to. Also accepted as `connection_id`.
+        websocket_id (str | Unset): WebSocket connection id to stream node results to.
         team_id (str | Unset):
     """
 
