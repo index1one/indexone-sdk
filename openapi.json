@@ -4,7 +4,7 @@
     "title": "Index One REST API",
     "version": "2026-09-04",
     "summary": "Build, run, query and deliver custom financial indices.",
-    "description": "The Index One REST API covers two generations of the product.\n\n**The workflow plane (`idx_...` ids)** is the current system: a workflow is a DAG of operations that is scheduled, executed and persisted by the execution coordinator. Workflow data (values, holdings, weightings, universes, corporate actions) is read through `GET /query`.\n\n**The legacy index plane (uuid ids such as `348fb318-b1a4-42f8-9c8b-b618edf2832f-0`, marked `legacy`)** is the original index engine backed by the `{stage}-index` tables. It has been retired and its indices were migrated to workflows. A small set of read-only legacy endpoints stays up until 30 November 2026 for clients still moving; see [Migrate from the legacy index API](/docs/develop/migrate-legacy-api).\n\nOperations that do not exist yet appear only on the docs site, marked `planned`; they are not in the published specification.\n\n### Base URL\n\n`https://api.indexone.io` — there is no stage prefix. Requests to `https://api.indexone.io/prod/...` answer `404` with `code: not_found`.\n\n### Authentication\n\nEvery route except `GET /schema`, sign-up and sign-in takes a team API key in `x-api-key`, checked by API Gateway, which also applies the key's usage-plan rate limit. The key acts as its team: on its own it reads, changes and deletes the team's workflows, datasets, deliveries and files, and runs `/execute`, `/simulate` and `/validate`. Add a Cognito id token in `Authorization` to act as a signed-in user instead, on any team they belong to. The account routes (`/self`, `/teams/{id}` with its billing, invites and keys, and `/admin`) need both; `POST /teams/{id}/keys` takes the token alone, so an account made over the API can mint its first key. A missing key fails with `401` and `code: invalid_api_key`, a bad token with `401` and `code: unauthenticated`.\n\n### Error shapes\n\nEvery error response uses one shape, `{\"error\": \"<message>\", \"code\": \"<machine string>\"}`, with the HTTP status carrying the category. Validation 422s add `issues`, an array of structured problems. See the Errors guide for the status-code list.",
+    "description": "The Index One REST API covers two generations of the product.\n\n**The workflow plane (`idx_...` ids)** is the current system: a workflow is a DAG of operations that is scheduled, executed and persisted by the execution coordinator. Workflow data (values, holdings, weightings, universes, corporate actions) is read through `GET /query`.\n\n**The legacy index plane (uuid ids such as `348fb318-b1a4-42f8-9c8b-b618edf2832f-0`, marked `legacy`)** is the original index engine backed by the `{stage}-index` tables. It has been retired and its indices were migrated to workflows. A small set of read-only legacy endpoints stays up until 30 November 2026 for clients still moving; see [Migrate from the legacy index API](/docs/develop/migrate-legacy-api).\n\nOperations that do not exist yet appear only on the docs site, marked `planned`; they are not in the published specification.\n\n### Base URL\n\n`https://api.indexone.io` — there is no stage prefix. Requests to `https://api.indexone.io/prod/...` answer `404` with `code: not_found`.\n\n### Authentication\n\nEvery route except `GET /schema`, `POST /sandboxes`, sign-up and sign-in takes a team API key in `x-api-key`, checked by API Gateway, which also applies the key's usage-plan rate limit. The key acts as its team: on its own it reads, changes and deletes the team's workflows, datasets, deliveries and files, and runs `/execute`, `/simulate` and `/validate`. Add a Cognito id token in `Authorization` to act as a signed-in user instead, on any team they belong to. The account routes (`/self`, `/teams/{id}` with its billing, invites and keys, and `/admin`) need both; `POST /teams/{id}/keys` takes the token alone, so an account made over the API can mint its first key. A missing key fails with `401` and `code: invalid_api_key`, a bad token with `401` and `code: unauthenticated`.\n\n### Error shapes\n\nEvery error response uses one shape, `{\"error\": \"<message>\", \"code\": \"<machine string>\"}`, with the HTTP status carrying the category. Validation 422s add `issues`, an array of structured problems. See the Errors guide for the status-code list.",
     "license": {
       "name": "Proprietary",
       "url": "https://indexone.io/terms"
@@ -19,7 +19,7 @@
   "tags": [
     {
       "name": "Authentication",
-      "description": "Cognito-backed sign-up, sign-in, token refresh and password reset. Signing up and signing in need no credentials; refreshing a token and resetting a password need the API key."
+      "description": "Sandboxes for agents, and Cognito-backed sign-up, sign-in, token refresh and password reset. Opening a sandbox, signing up and signing in need no credentials; refreshing a token and resetting a password need the API key."
     },
     {
       "name": "Users",
@@ -2548,6 +2548,79 @@
         }
       }
     },
+    "/sandboxes": {
+      "post": {
+        "operationId": "openSandbox",
+        "summary": "Open a sandbox",
+        "description": "Gives an agent whose user has no account a team and its API key for 3 days. Takes no body and no credentials.\n\nA sandbox previews workflows, saves drafts and runs 5 backtests with full values and holdings, over the REST API and MCP. A live index and the AI index analyst answer `402`; deliveries, dataset and file uploads, and the `ai_agent` and `code` operations answer `403`.\n\nGive `claim_url` to your user. Signing up there is free and makes the sandbox their team, with its work and this key. A sandbox that nobody claims is deleted after `expires_at`.",
+        "tags": [
+          "Authentication"
+        ],
+        "x-indexone-status": "stable",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "The sandbox's team and its API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "team_id": {
+                      "type": "string"
+                    },
+                    "api_key": {
+                      "type": "string",
+                      "description": "Send it in `x-api-key`."
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "description": "`YYYY-MM-DD HH:MM:SS`, UTC."
+                    },
+                    "claim_url": {
+                      "type": "string",
+                      "description": "Where a person signs up to keep the sandbox. It works once, and whoever signs up through it owns the work: send it to your user only."
+                    },
+                    "hint": {
+                      "type": "string",
+                      "description": "What to do with the key and the link."
+                    }
+                  },
+                  "required": [
+                    "team_id",
+                    "api_key",
+                    "expires_at",
+                    "claim_url",
+                    "hint"
+                  ]
+                },
+                "example": {
+                  "team_id": "33a36e74-b36a-4a50-9a99-edeff5144a43",
+                  "api_key": "8Kd0Wq3mZa7Yr1Xu5Tv9Bc2Ne6Lp4Hs0Gj8Fd3R",
+                  "expires_at": "2026-12-25 14:05:00",
+                  "claim_url": "https://indexone.io/register#claim=33a36e74-b36a-4a50-9a99-edeff5144a43.q1Yb7RmX0dVt3KcZ&until=2026-12-25T14:05:00Z",
+                  "hint": "Send the key in the x-api-key header. Give your user claim_url: signing up there is free, and keeps this work and the key past expires_at."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "This IP address has opened 3 sandboxes today, or everyone together has opened the day's limit (`rate_limited`). Sign up, or try again tomorrow (UTC).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "No more sandboxes today. Sign up for a free account, or try again tomorrow.",
+                  "code": "rate_limited"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/schema": {
       "get": {
         "operationId": "getOperationSchema",
@@ -3083,7 +3156,7 @@
       "post": {
         "operationId": "confirmSignUp",
         "summary": "Confirm a new account",
-        "description": "Confirms the address with the code `POST /signup` emailed, and sets the account up: it joins the team that invited the address (as an admin if the invite says so), or a new team is made with the account as its admin. After this the account can sign in. Confirming an account that is already confirmed also succeeds. Needs no credentials.",
+        "description": "Confirms the address with the code `POST /signup` emailed, and sets the account up: it takes over the sandbox `claim` opens, or joins the team that invited the address (as an admin if the invite says so), or a new team is made with the account as its admin. After this the account can sign in. Confirming an account that is already confirmed also succeeds. Needs no credentials.",
         "tags": [
           "Authentication"
         ],
@@ -3102,6 +3175,10 @@
                   },
                   "confirmation_code": {
                     "type": "string"
+                  },
+                  "claim": {
+                    "type": "string",
+                    "description": "Keeps a sandbox: the `claim` value in its `claim_url` (`POST /sandboxes`). One that is wrong, used or expired is ignored."
                   }
                 },
                 "required": [

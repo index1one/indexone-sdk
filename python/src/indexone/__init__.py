@@ -19,7 +19,7 @@ from .generated.api.workflows import create_workflow, get_workflow
 from .generated.client import AuthenticatedClient
 from .generated.models import CreateWorkflowBody, ExecuteOperationsBody, SimulateWorkflowBody
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 __all__ = ["BASE_URL", "Client", "IndexOneError"]
 
 BASE_URL = "https://api.indexone.io"

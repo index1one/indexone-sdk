@@ -87,10 +87,10 @@ def sync_detailed(
 ) -> Response[ConfirmSignUpResponse200 | Error]:
     """Confirm a new account
 
-     Confirms the address with the code `POST /signup` emailed, and sets the account up: it joins the
-    team that invited the address (as an admin if the invite says so), or a new team is made with the
-    account as its admin. After this the account can sign in. Confirming an account that is already
-    confirmed also succeeds. Needs no credentials.
+     Confirms the address with the code `POST /signup` emailed, and sets the account up: it takes over
+    the sandbox `claim` opens, or joins the team that invited the address (as an admin if the invite
+    says so), or a new team is made with the account as its admin. After this the account can sign in.
+    Confirming an account that is already confirmed also succeeds. Needs no credentials.
 
     Args:
         body (ConfirmSignUpBody):
@@ -121,10 +121,10 @@ def sync(
 ) -> ConfirmSignUpResponse200 | Error | None:
     """Confirm a new account
 
-     Confirms the address with the code `POST /signup` emailed, and sets the account up: it joins the
-    team that invited the address (as an admin if the invite says so), or a new team is made with the
-    account as its admin. After this the account can sign in. Confirming an account that is already
-    confirmed also succeeds. Needs no credentials.
+     Confirms the address with the code `POST /signup` emailed, and sets the account up: it takes over
+    the sandbox `claim` opens, or joins the team that invited the address (as an admin if the invite
+    says so), or a new team is made with the account as its admin. After this the account can sign in.
+    Confirming an account that is already confirmed also succeeds. Needs no credentials.
 
     Args:
         body (ConfirmSignUpBody):
@@ -150,10 +150,10 @@ async def asyncio_detailed(
 ) -> Response[ConfirmSignUpResponse200 | Error]:
     """Confirm a new account
 
-     Confirms the address with the code `POST /signup` emailed, and sets the account up: it joins the
-    team that invited the address (as an admin if the invite says so), or a new team is made with the
-    account as its admin. After this the account can sign in. Confirming an account that is already
-    confirmed also succeeds. Needs no credentials.
+     Confirms the address with the code `POST /signup` emailed, and sets the account up: it takes over
+    the sandbox `claim` opens, or joins the team that invited the address (as an admin if the invite
+    says so), or a new team is made with the account as its admin. After this the account can sign in.
+    Confirming an account that is already confirmed also succeeds. Needs no credentials.
 
     Args:
         body (ConfirmSignUpBody):
@@ -182,10 +182,10 @@ async def asyncio(
 ) -> ConfirmSignUpResponse200 | Error | None:
     """Confirm a new account
 
-     Confirms the address with the code `POST /signup` emailed, and sets the account up: it joins the
-    team that invited the address (as an admin if the invite says so), or a new team is made with the
-    account as its admin. After this the account can sign in. Confirming an account that is already
-    confirmed also succeeds. Needs no credentials.
+     Confirms the address with the code `POST /signup` emailed, and sets the account up: it takes over
+    the sandbox `claim` opens, or joins the team that invited the address (as an admin if the invite
+    says so), or a new team is made with the account as its admin. After this the account can sign in.
+    Confirming an account that is already confirmed also succeeds. Needs no credentials.
 
     Args:
         body (ConfirmSignUpBody):
